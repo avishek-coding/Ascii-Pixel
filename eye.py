@@ -1,11 +1,13 @@
 
 import cv2
 import pygame
+import pygame.surfarray
 import numpy as np
 import sys
+import os
 
 # Settings
-VIDEO_PATH = "eye.mp4"
+VIDEO_PATH = "eye-h.mp4"
 COLS = 140
 ASCII_CHARS = " .:-=+*#%@"
 
@@ -41,6 +43,21 @@ ROWS = int(COLS * h / w * CELL_W / CELL_H)
 screen = pygame.display.set_mode(
     (COLS * CELL_W, ROWS * CELL_H)
 )
+
+OUTPUT_DIR = "op"
+OUTPUT_PATH = os.path.join(OUTPUT_DIR, "eye-h_ascii.mp4")
+os.makedirs(OUTPUT_DIR, exist_ok=True)
+
+writer = cv2.VideoWriter(
+    OUTPUT_PATH,
+    cv2.VideoWriter_fourcc(*"mp4v"),
+    fps,
+    (COLS * CELL_W, ROWS * CELL_H)
+)
+
+if not writer.isOpened():
+    print("Error: Cannot create output video!")
+    sys.exit()
 
 pygame.display.set_caption("ASCII Video Player")
 
@@ -97,10 +114,16 @@ while running:
 
     pygame.display.flip()
 
+    frame_to_save = pygame.surfarray.array3d(screen)
+    frame_to_save = np.transpose(frame_to_save, (1, 0, 2))
+    frame_to_save = cv2.cvtColor(frame_to_save, cv2.COLOR_RGB2BGR)
+    writer.write(frame_to_save)
+
     clock.tick(fps)
 
     # Read next frame
     ret, frame = cap.read()
 
 cap.release()
+writer.release()
 pygame.quit()
